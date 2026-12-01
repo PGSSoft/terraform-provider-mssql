@@ -145,6 +145,32 @@ func (p *mssqlProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp
 					Description: "Azure AD tenant ID. Required only if Azure SQL Server's tenant is different than Service Principal's.",
 					Optional:    true,
 				},
+				"use_oidc": schema.BoolAttribute{
+					MarkdownDescription: "Use OIDC federated credentials for `client_id` (ignored when `client_secret` is set). Can be also set using `ARM_USE_OIDC` environment variable.",
+					Optional:            true,
+				},
+				"oidc_token": schema.StringAttribute{
+					MarkdownDescription: "OIDC token used as federated credential for `client_id` (when `use_oidc` is enabled). Can be also set using `ARM_OIDC_TOKEN` environment variable.",
+					Sensitive:           true,
+					Optional:            true,
+				},
+				"oidc_token_file_path": schema.StringAttribute{
+					MarkdownDescription: "Path to a file containing the OIDC token used as federated credential. Can be also set using `ARM_OIDC_TOKEN_FILE_PATH` environment variable.",
+					Optional:            true,
+				},
+				"oidc_request_url": schema.StringAttribute{
+					MarkdownDescription: "					URL to request the OIDC token from. Can be also set using `ARM_OIDC_REQUEST_URL`, `ACTIONS_ID_TOKEN_REQUEST_URL` or `SYSTEM_OIDCREQUESTURI` environment variable (first one found is used).",
+					Optional:            true,
+				},
+				"ado_pipeline_service_connection_id": schema.StringAttribute{
+					MarkdownDescription: "Azure DevOps Pipeline Service Connection ID. Together with `oidc_request_token` and `oidc_request_url` it makes the provider use the Azure Pipelines OIDC flow. Can be also set using `ARM_ADO_PIPELINE_SERVICE_CONNECTION_ID` or `ARM_OIDC_AZURE_SERVICE_CONNECTION_ID` environment variable (first one found is used).",
+					Optional:            true,
+				},
+				"oidc_request_token": schema.StringAttribute{
+					MarkdownDescription: "Bearer token for `oidc_request_url`. Can be also set using `ARM_OIDC_REQUEST_TOKEN`, `ACTIONS_ID_TOKEN_REQUEST_TOKEN` or `SYSTEM_ACCESSTOKEN` environment variable (first one found is used).",
+					Sensitive:           true,
+					Optional:            true,
+				},
 			},
 		},
 	}

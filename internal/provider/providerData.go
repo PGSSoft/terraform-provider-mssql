@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"os"
+	"strconv"
 )
 
 type sqlAuth struct {
@@ -18,6 +19,13 @@ type azureAuth struct {
 	ClientId     types.String `tfsdk:"client_id"`
 	ClientSecret types.String `tfsdk:"client_secret"`
 	TenantId     types.String `tfsdk:"tenant_id"`
+
+	UseOidc                 types.Bool   `tfsdk:"use_oidc"`
+	OidcToken               types.String `tfsdk:"oidc_token"`
+	OidcTokenFile           types.String `tfsdk:"oidc_token_file_path"`
+	OidcRequestUrl          types.String `tfsdk:"oidc_request_url"`
+	OidcRequestToken        types.String `tfsdk:"oidc_request_token"`
+	OidcServiceConnectionId types.String `tfsdk:"ado_pipeline_service_connection_id"`
 }
 
 type providerData struct {
@@ -77,11 +85,50 @@ func (pd providerData) asConnectionDetails(context.Context) (sql.ConnectionDetai
 			addComputedError("Azure AD Service Principal tenant_id cannot be a computed value")
 		}
 
-		connAuth := sql.ConnectionAuthAzure{
-			ClientId:     pd.AzureAuth.ClientId.ValueString(),
-			ClientSecret: pd.AzureAuth.ClientSecret.ValueString(),
-			TenantId:     pd.AzureAuth.TenantId.ValueString(),
+		if pd.AzureAuth.UseOidc.IsUnknown() {
+			addComputedError("Azure AD use_oidc cannot be a computed value")
 		}
+
+		for name, v := range map[string]types.String{
+			"oidc_token":                         pd.AzureAuth.OidcToken,
+			"oidc_token_file_path":               pd.AzureAuth.OidcTokenFile,
+			"oidc_request_url":                   pd.AzureAuth.OidcRequestUrl,
+			"oidc_request_token":                 pd.AzureAuth.OidcRequestToken,
+			"ado_pipeline_service_connection_id": pd.AzureAuth.OidcServiceConnectionId,
+		} {
+			if v.IsUnknown() {
+				addComputedError(fmt.Sprintf("Azure AD %s cannot be a computed value", name))
+			}
+		}
+
+		connAuth := sql.ConnectionAuthAzure{
+			ClientId:                pd.AzureAuth.ClientId.ValueString(),
+			ClientSecret:            pd.AzureAuth.ClientSecret.ValueString(),
+			TenantId:                pd.AzureAuth.TenantId.ValueString(),
+			UseOidc:                 pd.AzureAuth.UseOidc.ValueBool(),
+			OidcToken:               pd.AzureAuth.OidcToken.ValueString(),
+			OidcTokenFile:           pd.AzureAuth.OidcTokenFile.ValueString(),
+			OidcRequestUrl:          pd.AzureAuth.OidcRequestUrl.ValueString(),
+			OidcRequestToken:        pd.AzureAuth.OidcRequestToken.ValueString(),
+			OidcServiceConnectionId: pd.AzureAuth.OidcServiceConnectionId.ValueString(),
+		}
+
+		envFallback := func(target *string, names ...string) {
+			for _, n := range names {
+				if *target != "" {
+					return
+				}
+				*target = os.Getenv(n)
+			}
+		}
+		if pd.AzureAuth.UseOidc.IsNull() {
+			connAuth.UseOidc, _ = strconv.ParseBool(os.Getenv("ARM_USE_OIDC"))
+		}
+		envFallback(&connAuth.OidcToken, "ARM_OIDC_TOKEN")
+		envFallback(&connAuth.OidcTokenFile, "ARM_OIDC_TOKEN_FILE_PATH")
+		envFallback(&connAuth.OidcRequestUrl, "ARM_OIDC_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_URL", "SYSTEM_OIDCREQUESTURI")
+		envFallback(&connAuth.OidcRequestToken, "ARM_OIDC_REQUEST_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "SYSTEM_ACCESSTOKEN")
+		envFallback(&connAuth.OidcServiceConnectionId, "ARM_ADO_PIPELINE_SERVICE_CONNECTION_ID", "ARM_OIDC_AZURE_SERVICE_CONNECTION_ID")
 
 		if connAuth.ClientId == "" {
 			connAuth.ClientId = os.Getenv("ARM_CLIENT_ID")

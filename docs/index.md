@@ -85,9 +85,15 @@ Provider can be used, with certain limitations, with computed provider configura
 
 Optional:
 
+- `ado_pipeline_service_connection_id` (String) Azure DevOps Pipeline Service Connection ID. Together with `oidc_request_token` and `oidc_request_url` it makes the provider use the Azure Pipelines OIDC flow. Can be also set using `ARM_ADO_PIPELINE_SERVICE_CONNECTION_ID` or `ARM_OIDC_AZURE_SERVICE_CONNECTION_ID` environment variable (first one found is used).
 - `client_id` (String) Service Principal client (application) ID. When omitted, default, chained set of credentials will be used.
 - `client_secret` (String, Sensitive) Service Principal secret. When omitted, default, chained set of credentials will be used.
+- `oidc_request_token` (String, Sensitive) Bearer token for `oidc_request_url`. Can be also set using `ARM_OIDC_REQUEST_TOKEN`, `ACTIONS_ID_TOKEN_REQUEST_TOKEN` or `SYSTEM_ACCESSTOKEN` environment variable (first one found is used).
+- `oidc_request_url` (String) URL to request the OIDC token from. Can be also set using `ARM_OIDC_REQUEST_URL`, `ACTIONS_ID_TOKEN_REQUEST_URL` or `SYSTEM_OIDCREQUESTURI` environment variable (first one found is used).
+- `oidc_token` (String, Sensitive) OIDC token used as federated credential for `client_id` (when `use_oidc` is enabled). Can be also set using `ARM_OIDC_TOKEN` environment variable.
+- `oidc_token_file_path` (String) Path to a file containing the OIDC token used as federated credential. Can be also set using `ARM_OIDC_TOKEN_FILE_PATH` environment variable.
 - `tenant_id` (String) Azure AD tenant ID. Required only if Azure SQL Server's tenant is different than Service Principal's.
+- `use_oidc` (Boolean) Use OIDC federated credentials for `client_id` (ignored when `client_secret` is set). Can be also set using `ARM_USE_OIDC` environment variable.
 
 
 <a id="nestedatt--sql_auth"></a>
